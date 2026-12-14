@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meridian Timezone Spoofer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.5" fill="currentColor" opacity="0.1"/>
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="12" y1="3.5" x2="12" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="12" y1="18" x2="12" y2="20.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="3.5" y1="12" x2="6" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="18" y1="12" x2="20.5" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="12" y1="12" x2="17.5" y2="8.2" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="1.75" fill="currentColor"/>
+        </svg>
+        <div class="brand-text">
+          <h1>Meridian</h1>
+          <p class="active-host" id="activeHostLabel">Loading active tab...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="reloadTabBtn" aria-label="Reload active tab" title="Reload active tab">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M13.5 2.5v2.75H10.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Switch color theme" title="Switch color theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.2 10.1A5.5 5.5 0 0 1 5.9 2.8a5.5 5.5 0 1 0 7.3 7.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Extension views">
+      <button type="button" role="tab" id="tabControl" class="tab-btn is-active" aria-selected="true" aria-controls="panelControl">
+        Control
+      </button>
+      <button type="button" role="tab" id="tabRules" class="tab-btn" aria-selected="false" aria-controls="panelRules">
+        Rules <span class="tab-count" id="rulesCount">0</span>
+      </button>
+      <button type="button" role="tab" id="tabInspector" class="tab-btn" aria-selected="false" aria-controls="panelInspector">
+        Inspector
+      </button>
+    </nav>
+
+    <main class="main-content">
+      <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- PANEL 1: CONTROL -->
+      <section id="panelControl" class="panel" role="tabpanel" aria-labelledby="tabControl">
+        <div class="dial-card">
+          <div class="dial-header">
+            <div class="dial-status">
+              <span class="status-dot" id="effectiveDot" aria-hidden="true"></span>
+              <span class="dial-source" id="effectiveSourceLabel">System default</span>
+            </div>
+            <label class="switch" for="scopeEnableToggle">
+              <input type="checkbox" id="scopeEnableToggle" role="switch">
+              <span class="switch-track" aria-hidden="true">
+                <span class="switch-thumb"></span>
+              </span>
+              <span class="sr-only">Enable spoofing for selected scope</span>
+            </label>
+          </div>
+
+          <div class="dial-readout">
+            <div class="clock-time" id="liveClockTime">--:--:--</div>
+            <div class="clock-meta">
+              <span class="clock-date" id="liveClockDate">---</span>
+              <span class="clock-offset mono" id="liveClockOffset">UTC</span>
+            </div>
+          </div>
+
+          <div class="dial-footer">
+            <span class="tz-id mono" id="effectiveTzLabel">System timezone</span>
+            <span class="system-compare" id="systemCompareLabel"></span>
+          </div>
+        </div>
+
+        <div class="scope-section">
+          <div class="section-row">
+            <span class="section-label">Target scope</span>
+            <span class="override-hint" id="overrideHint" hidden></span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-label="Target scope">
+            <button type="button" class="seg-btn is-active" data-scope="tab" role="radio" aria-checked="true">
+              This Tab
+            </button>
+            <button type="button" class="seg-btn" data-scope="domain" role="radio" aria-checked="false" id="scopeDomainBtn">
+              This Domain
+            </button>
+            <button type="button" class="seg-btn" data-scope="global" role="radio" aria-checked="false">
+              Global
+            </button>
+          </div>
+        </div>
+
+        <div class="presets-section">
+          <div class="section-row">
+            <span class="section-label">Quick zones</span>
+            <button type="button" class="text-action-btn" id="syncIpBtn">
+              Match VPN IP
+            </button>
+          </div>
+          <div class="preset-grid" id="presetGrid"></div>
+        </div>
+
+        <div class="search-section">
+          <label class="section-label" for="tzSearchInput">IANA timezone</label>
+          <div class="tz-combobox">
+            <input
+              type="text"
+              id="tzSearchInput"
+              class="text-input mono"
+              placeholder="Search e.g. America/New_York"
+              autocomplete="off"
+              spellcheck="false"
+              aria-expanded="false"
+              aria-controls="tzDropdown"
+            >
+            <ul id="tzDropdown" class="tz-dropdown" role="listbox" hidden></ul>
+          </div>
+        </div>
+
+        <div class="engine-section">
+          <div class="engine-row">
+            <div class="engine-label-group">
+              <span class="section-label">Spoof engine</span>
+              <span class="engine-hint" id="engineHint">Stealth MAIN-world hook, no browser banner</span>
+            </div>
+            <div class="mini-segmented" role="radiogroup" aria-label="Spoof engine">
+              <button type="button" class="mini-seg-btn is-active" data-engine="js" role="radio" aria-checked="true">
+                Stealth JS
+              </button>
+              <button type="button" class="mini-seg-btn" data-engine="cdp" role="radio" aria-checked="false">
+                Native CDP
+              </button>
+            </div>
+          </div>
+
+          <label class="checkbox-row" for="spoofLocaleToggle">
+            <input type="checkbox" id="spoofLocaleToggle" checked>
+            <span class="checkbox-copy">
+              <span class="checkbox-title">Sync locale &amp; Accept-Language</span>
+              <span class="checkbox-sub mono" id="resolvedLocalePreview">en-US</span>
+            </span>
+          </label>
+
+          <label class="checkbox-row checkbox-row-compact" for="spoofGeoToggle">
+            <input type="checkbox" id="spoofGeoToggle">
+            <span class="checkbox-copy">
+              <span class="checkbox-title">Sync Geolocation coordinates</span>
+              <span class="checkbox-sub mono" id="resolvedGeoPreview">40.71, -74.01</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="cta-row">
+          <button type="button" class="btn-primary" id="applyReloadBtn">
+            Apply &amp; Reload Tab
+          </button>
+          <button type="button" class="btn-secondary" id="clearScopeBtn" hidden>
+            Clear
+          </button>
+        </div>
+      </section>
+
+      <!-- PANEL 2: RULES -->
+      <section id="panelRules" class="panel" role="tabpanel" aria-labelledby="tabRules" hidden>
+        <form id="addDomainForm" class="add-rule-form">
+          <div class="form-field">
+            <label class="section-label" for="domainPatternInput">Add domain rule</label>
+            <input
+              type="text"
+              id="domainPatternInput"
+              class="text-input mono"
+              placeholder="e.g. *.google.com or aistudio.google.com"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            >
+          </div>
+          <div class="form-inline-row">
+            <div class="form-field grow">
+              <label class="sr-only" for="domainTzSelect">Timezone for domain rule</label>
+              <select id="domainTzSelect" class="select-input mono"></select>
+            </div>
+            <button type="submit" class="btn-primary btn-compact">Add Rule</button>
+          </div>
+        </form>
+
+        <div class="bundle-bar">
+          <div class="bundle-copy">
+            <span class="bundle-title">Google AI US Bundle</span>
+            <span class="bundle-sub mono">aistudio · gemini · labs</span>
+          </div>
+          <button type="button" class="btn-secondary btn-xs" id="applyGoogleBundleBtn">
+            + Apply US
+          </button>
+        </div>
+
+        <div class="rules-group">
+          <div class="section-row">
+            <span class="section-label">Domain rules</span>
+            <div class="rules-tools">
+              <span class="muted-meta" id="domainRulesMeta"></span>
+              <button type="button" class="text-action-btn" id="exportRulesBtn">Export</button>
+              <button type="button" class="text-action-btn" id="importRulesBtn">Import</button>
+              <button type="button" class="text-action-btn text-danger-btn" id="clearAllRulesBtn" hidden>Reset</button>
+              <input type="file" id="importRulesFile" accept="application/json,.json" hidden>
+            </div>
+          </div>
+          <div id="domainRulesList" class="rules-list"></div>
+        </div>
+
+        <div class="rules-group">
+          <div class="section-row">
+            <span class="section-label">Active tab overrides</span>
+            <span class="muted-meta" id="tabRulesMeta"></span>
+          </div>
+          <div id="tabRulesList" class="rules-list"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: INSPECTOR -->
+      <section id="panelInspector" class="panel" role="tabpanel" aria-labelledby="tabInspector" hidden>
+        <div class="inspector-head">
+          <div>
+            <h2 class="panel-heading">Live Leak Inspector</h2>
+            <p class="panel-desc">Probes the active tab MAIN world, iframe, and Web Worker for timezone leaks.</p>
+          </div>
+          <button type="button" class="btn-primary btn-compact" id="runProbeBtn">
+            Run Check
+          </button>
+        </div>
+
+        <div class="webrtc-card">
+          <div class="webrtc-copy">
+            <span class="webrtc-title">WebRTC IP Leak Guard</span>
+            <span class="webrtc-sub">Blocks non-proxied UDP while using VPN</span>
+          </div>
+          <label class="switch" for="webrtcGuardToggle">
+            <input type="checkbox" id="webrtcGuardToggle" role="switch">
+            <span class="switch-track" aria-hidden="true">
+              <span class="switch-thumb"></span>
+            </span>
+            <span class="sr-only">Toggle WebRTC IP Leak Guard</span>
+          </label>
+        </div>
+
+        <div class="webrtc-card">
+          <div class="webrtc-copy">
+            <span class="webrtc-title">Auto-Follow VPN IP</span>
+            <span class="webrtc-sub" id="ipSyncStatusLabel">Checks every 5 min when enabled</span>
+          </div>
+          <label class="switch" for="autoFollowVpnToggle">
+            <input type="checkbox" id="autoFollowVpnToggle" role="switch">
+            <span class="switch-track" aria-hidden="true">
+              <span class="switch-thumb"></span>
+            </span>
+            <span class="sr-only">Toggle Auto-Follow VPN IP</span>
+          </label>
+        </div>
+
+        <div id="probeResultsContainer" class="probe-container">
+          <div class="empty-state">
+            <p class="empty-title">No check run yet</p>
+            <p class="empty-sub">Click Run Check to inspect Date, Intl, iframe, Worker, and locale values in the active tab.</p>
+          </div>
+        </div>
+
+        <div class="inspector-note">
+          <p><strong>Stealth JS vs Native CDP:</strong> Stealth JS avoids Chrome's debugging banner. Switch to Native CDP for 100% Blink/V8 engine-level isolation across cross-origin frames and Service Workers.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span class="footer-ver mono">Meridian v1.2</span>
+      <span class="footer-credit">By Ryan Arya Pramudya</span>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

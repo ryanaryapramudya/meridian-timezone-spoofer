@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Meridian: Timezone & Locale Spoofer",
+  "short_name": "Meridian",
+  "version": "1.2.0",
+  "author": "Ryan Arya Pramudya",
+  "description": "Precision per-tab and per-domain timezone, locale, geolocation, and Accept-Language spoofer with Hybrid Stealth JS and Native CDP modes. By Ryan Arya Pramudya.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "webNavigation",
+    "debugger",
+    "declarativeNetRequest",
+    "privacy",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "commands": {
+    "toggle-active-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "Toggle timezone spoofing on the active tab"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Meridian Timezone Spoofer",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/inject/bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}
